@@ -1,14 +1,19 @@
 # Proxmox RTL-SDR LXC Auto-Fix
 
-Automatically detects and fixes RTL2838 USB device path changes in Proxmox LXC containers. This script solves the common issue where RTL-SDR USB dongles receive new device paths after host reboots, breaking USB passthrough to LXC containers.
+Automatically detects and fixes RTL2838 USB device path changes in Proxmox LXC containers. This
+script solves the common issue where RTL-SDR USB dongles receive new device paths after host
+reboots, breaking USB passthrough to LXC containers.
 
 ## Problem
 
-When using RTL-SDR USB dongles (RTL2838) with Proxmox LXC containers, the USB device path (`/dev/bus/usb/XXX/YYY`) changes after each host reboot. This causes the LXC container to lose access to the USB device because the hardcoded path in the container configuration becomes invalid.
+When using RTL-SDR USB dongles (RTL2838) with Proxmox LXC containers, the USB device path
+(`/dev/bus/usb/XXX/YYY`) changes after each host reboot. This causes the LXC container to lose
+access to the USB device because the hardcoded path in the container configuration becomes invalid.
 
 ## Solution
 
 This bash script automatically:
+
 - Detects the current RTL2838 USB device path
 - Compares it with the configured path in the LXC configuration
 - Updates the LXC configuration file when paths don't match
@@ -41,6 +46,7 @@ nano /usr/local/bin/rtl-sdr-lxc-auto-fix.sh
 ```
 
 Change line 6:
+
 ```bash
 CTID=6056  # Change to your LXC container ID
 ```
@@ -54,11 +60,13 @@ crontab -e
 ```
 
 Add this line:
+
 ```bash
 */5 * * * * /usr/local/bin/rtl-sdr-lxc-auto-fix.sh >> /var/log/rtl-sdr-lxc-auto-fix.log 2>&1
 ```
 
 This will:
+
 - Run the script every 5 minutes
 - Log output to `/var/log/rtl-sdr-lxc-auto-fix.log`
 
@@ -92,7 +100,7 @@ You can also run the script manually:
 
 The script manages these configuration lines in your LXC config:
 
-```
+```text
 lxc.cgroup2.devices.allow: c 189:* rwm
 lxc.mount.entry: /dev/bus/usb/001/042 dev/bus/usb/001/042 none bind,optional,create=file
 ```
@@ -115,19 +123,23 @@ tail -n 20 /var/log/rtl-sdr-lxc-auto-fix.log
 ## Troubleshooting
 
 ### Script reports "No RTL2838 stick found"
+
 - Verify the USB dongle is connected: `lsusb | grep 0bda:2838`
 - Check if the device is recognized by the host
 
 ### Container doesn't receive updates
+
 - Verify the CTID matches your container ID
 - Check if the config file path exists: `/etc/pve/lxc/{CTID}.conf`
 - Ensure the cronjob runs with root privileges (use `crontab -e` as root)
 
 ### Permissions issues
+
 - The script automatically sets `chmod 666` on the USB device
 - If issues persist, check udev rules on the host
 
 ### Cronjob not running
+
 - Check cron service: `systemctl status cron`
 - Verify cronjob is installed: `crontab -l`
 - Check for cron errors: `grep CRON /var/log/syslog`
@@ -146,24 +158,30 @@ Alexander Wagner ([@AlexanderWagnerDev](https://github.com/AlexanderWagnerDev))
 
 ---
 
-# Proxmox RTL-SDR LXC Auto-Fix (Deutsch)
+## Proxmox RTL-SDR LXC Auto-Fix (Deutsch)
 
-Erkennt und behebt automatisch RTL2838 USB-Gerätepfad-Änderungen in Proxmox LXC-Containern. Dieses Script löst das häufige Problem, dass RTL-SDR USB-Dongles nach Host-Neustarts neue Gerätepfade erhalten, wodurch die USB-Durchreichung zum LXC-Container nicht mehr funktioniert.
+Erkennt und behebt automatisch RTL2838 USB-Gerätepfad-Änderungen in Proxmox LXC-Containern. Dieses
+Script löst das häufige Problem, dass RTL-SDR USB-Dongles nach Host-Neustarts neue Gerätepfade
+erhalten, wodurch die USB-Durchreichung zum LXC-Container nicht mehr funktioniert.
 
-## Problem
+### Problem
 
-Bei der Verwendung von RTL-SDR USB-Dongles (RTL2838) mit Proxmox LXC-Containern ändert sich der USB-Gerätepfad (`/dev/bus/usb/XXX/YYY`) nach jedem Host-Neustart. Dies führt dazu, dass der LXC-Container den Zugriff auf das USB-Gerät verliert, da der fest codierte Pfad in der Container-Konfiguration ungültig wird.
+Bei der Verwendung von RTL-SDR USB-Dongles (RTL2838) mit Proxmox LXC-Containern ändert sich der
+USB-Gerätepfad (`/dev/bus/usb/XXX/YYY`) nach jedem Host-Neustart. Dies führt dazu, dass der
+LXC-Container den Zugriff auf das USB-Gerät verliert, da der fest codierte Pfad in der
+Container-Konfiguration ungültig wird.
 
-## Lösung
+### Lösung
 
 Dieses Bash-Script führt automatisch folgende Schritte aus:
+
 - Erkennung des aktuellen RTL2838 USB-Gerätepfads
 - Vergleich mit dem konfigurierten Pfad in der LXC-Konfiguration
 - Aktualisierung der LXC-Konfigurationsdatei bei abweichenden Pfaden
 - Setzt korrekte Berechtigungen (chmod 666) auf das USB-Gerät
 - Startet den LXC-Container neu, um Änderungen anzuwenden
 
-## Features
+### Features
 
 - Automatische Erkennung von RTL2838 USB-Geräten (VID: 0bda, PID: 2838)
 - Sichere Config-Updates mit Bereinigung alter Einträge
@@ -171,16 +189,16 @@ Dieses Bash-Script führt automatisch folgende Schritte aus:
 - Keine Aktion bei bereits korrekten Pfaden
 - Graceful Handling bei fehlenden Geräten
 
-## Installation
+### Installation
 
-### 1. Script herunterladen und installieren
+#### 1. Script herunterladen und installieren
 
 ```bash
 wget https://raw.githubusercontent.com/AlexanderWagnerDev/proxmox-rtl-sdr-lxc-auto-fix/main/rtl-sdr-lxc-auto-fix.sh -O /usr/local/bin/rtl-sdr-lxc-auto-fix.sh
 chmod +x /usr/local/bin/rtl-sdr-lxc-auto-fix.sh
 ```
 
-### 2. Container-ID konfigurieren
+#### 2. Container-ID konfigurieren
 
 Script bearbeiten und eigene LXC Container-ID eintragen:
 
@@ -189,11 +207,12 @@ nano /usr/local/bin/rtl-sdr-lxc-auto-fix.sh
 ```
 
 Zeile 6 ändern:
+
 ```bash
 CTID=6056  # Auf eigene LXC Container-ID ändern
 ```
 
-### 3. Cronjob einrichten
+#### 3. Cronjob einrichten
 
 Cronjob hinzufügen für Ausführung alle 5 Minuten:
 
@@ -202,15 +221,17 @@ crontab -e
 ```
 
 Diese Zeile hinzufügen:
+
 ```bash
 */5 * * * * /usr/local/bin/rtl-sdr-lxc-auto-fix.sh >> /var/log/rtl-sdr-lxc-auto-fix.log 2>&1
 ```
 
 Dies führt zu:
+
 - Ausführung des Scripts alle 5 Minuten
 - Logging in `/var/log/rtl-sdr-lxc-auto-fix.log`
 
-### 4. Manuelle Ausführung
+#### 4. Manuelle Ausführung
 
 Das Script kann auch manuell ausgeführt werden:
 
@@ -218,14 +239,14 @@ Das Script kann auch manuell ausgeführt werden:
 /usr/local/bin/rtl-sdr-lxc-auto-fix
 ```
 
-## Voraussetzungen
+### Voraussetzungen
 
 - Proxmox VE Host
 - RTL-SDR USB-Dongle (RTL2838 Chipset)
 - LXC-Container (keine VM)
 - Root-Zugriff auf Proxmox-Host
 
-## Funktionsweise
+### Funktionsweise
 
 1. Das Script nutzt `lsusb` zur Erkennung des aktuellen RTL2838 USB-Gerätepfads
 2. Liest die LXC-Container-Konfiguration aus `/etc/pve/lxc/{CTID}.conf`
@@ -236,16 +257,16 @@ Das Script kann auch manuell ausgeführt werden:
    - Setzt korrekte Berechtigungen auf das USB-Gerät
    - Neustart des Containers zur Anwendung der Änderungen
 
-## Konfigurationsformat
+### Konfigurationsformat
 
 Das Script verwaltet diese Konfigurationszeilen in der LXC-Config:
 
-```
+```text
 lxc.cgroup2.devices.allow: c 189:* rwm
 lxc.mount.entry: /dev/bus/usb/001/042 dev/bus/usb/001/042 none bind,optional,create=file
 ```
 
-## Logging
+### Logging
 
 Log-Datei anzeigen:
 
@@ -260,34 +281,38 @@ tail -f /var/log/rtl-sdr-lxc-auto-fix.log
 tail -n 20 /var/log/rtl-sdr-lxc-auto-fix.log
 ```
 
-## Fehlerbehebung
+### Fehlerbehebung
 
-### Script meldet "No RTL2838 stick found"
+#### Script meldet "No RTL2838 stick found"
+
 - USB-Dongle Verbindung prüfen: `lsusb | grep 0bda:2838`
 - Prüfen ob das Gerät vom Host erkannt wird
 
-### Container erhält keine Updates
+#### Container erhält keine Updates
+
 - CTID mit eigener Container-ID abgleichen
 - Config-Dateipfad prüfen: `/etc/pve/lxc/{CTID}.conf`
 - Sicherstellen dass der Cronjob mit Root-Rechten läuft (als root `crontab -e` verwenden)
 
-### Berechtigungsprobleme
+#### Berechtigungsprobleme
+
 - Das Script setzt automatisch `chmod 666` auf das USB-Gerät
 - Bei anhaltenden Problemen udev-Regeln auf dem Host prüfen
 
-### Cronjob läuft nicht
+#### Cronjob läuft nicht
+
 - Cron-Service prüfen: `systemctl status cron`
 - Cronjob-Installation verifizieren: `crontab -l`
 - Nach Cron-Fehlern suchen: `grep CRON /var/log/syslog`
 
-## Lizenz
+### Lizenz
 
 MIT License - Details in der [LICENSE](LICENSE) Datei
 
-## Beiträge
+### Beiträge
 
 Beiträge sind willkommen! Pull Requests und Issues können gerne eingereicht werden.
 
-## Autor
+### Autor
 
 Alexander Wagner ([@AlexanderWagnerDev](https://github.com/AlexanderWagnerDev))
